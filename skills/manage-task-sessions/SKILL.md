@@ -21,7 +21,7 @@ GitHub と担当の子の履歴を確認し、対応待ちの task から順に�
 
 ## 担当と委任範囲
 
-この会話で作成した子について、親 Issue URL、task / PR URL、実行先、子を再び指定できる ID と、子のセッションを開く URL を記録する。GitHub の native parent と PR が閉じる task を照合し、管理中の task に PR ができたら同じ担当に紐付ける。task と PR のどちらで依頼されても既存の担当を使う。対応が曖昧なら起動記録と GitHub を確認し、それでも特定できない場合だけ利用者に尋ねる。
+この会話で作成した子について、親 Issue URL、task / PR URL、実行先、子を再び指定できる ID、子のセッション名、子のセッションを開く URL を記録する。GitHub の native parent と PR が閉じる task を照合し、管理中の task に PR ができたら同じ担当に紐付ける。task と PR のどちらで依頼されても既存の担当を使う。対応が曖昧なら起動記録と GitHub を確認し、それでも特定できない場合だけ利用者に尋ねる。
 
 担当がいなければ、指定された実行先（省略時は Claude）に子を作る。親と対象の URL、作業元の branch、使うスキル、依頼範囲と完了条件を渡す。Claude Code の子には、管理セッションへの報告の宛先と時機も渡す（[管理ボード手順](references/management-board.md)）。子の環境には対象 repository へのアクセスと担当スキルが必要。
 
