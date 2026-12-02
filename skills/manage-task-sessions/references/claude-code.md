@@ -2,7 +2,7 @@
 
 認証済みの CLI と、対象 branch のクリーンな checkout を使う。必要なら別 worktree を用意し、対象の remote と branch がクラウドから取得できることを確認する。plugin 版のスキル名は `/software-factory:implement-task` と `/yami-beta-skills:pr-resume`。
 
-新規起動には TTY が必要。コマンド実行ツールで対話端末を割り当て、依頼文を単一の引数として渡す。出力から子の session URL / ID を記録する。
+新規起動には TTY が必要。コマンド実行ツールで対話端末を割り当て、依頼文を単一の引数として渡す。出力から作業セッションの session URL / ID を記録する。
 
 ```sh
 claude --cloud "$prompt"
