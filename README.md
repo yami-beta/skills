@@ -106,7 +106,7 @@ skills/
     └── agents/           # 任意: Codex/OpenAI 向け UI metadata
 ```
 
-このリポジトリ自身での作業では、project scope での導入が適した Software factory の skill（`setup-workflow`, `plan-requirement`, `manage-task-sessions`, `pick-task`, `implement-task`, `create-follow-up`, `sync-issues`）を、`.claude/skills/` の symlink から `skills/` の正本のまま読み込みます。checkout した branch の skill が使われるため、クラウドセッションでも setup script や plugin の導入は不要で、skill を編集する子セッションも変更中の内容で動作します。呼び出し名は `/implement-task` のように修飾なしになります。`commit` や `pr-create` などの汎用 skill は対象外のため、user scope で導入します。symlink 対象の skill を plugin や `gh skill` でも導入していると重複して表示されるため、このリポジトリでは導入しないでください。
+このリポジトリ自身での作業では、project scope での導入が適した Software factory の skill（`setup-workflow`, `plan-requirement`, `manage-task-sessions`, `pick-task`, `implement-task`, `create-follow-up`, `sync-issues`）を、`.claude/skills/` の symlink から `skills/` の正本のまま読み込みます。checkout した branch の skill が使われるため、クラウドセッションでも setup script や plugin の導入は不要で、skill を編集する作業セッションも変更中の内容で動作します。呼び出し名は `/implement-task` のように修飾なしになります。`commit` や `pr-create` などの汎用 skill は対象外のため、user scope で導入します。symlink 対象の skill を plugin や `gh skill` でも導入していると重複して表示されるため、このリポジトリでは導入しないでください。
 
 `SKILL.md` の `name` は親ディレクトリ名と一致させ、64文字以内の lowercase kebab-case にします。`description` には skill の機能と発火条件の両方を記載します。`agents/` は Agent Skills specification が許容する追加ディレクトリであり、skill の移植性に必要な情報は `SKILL.md` と標準リソース内に保持します。
 
@@ -159,7 +159,7 @@ claude --cloud "PR #123 を引き継いで、レビュー指摘を修正して P
 | --- | --- |
 | [`setup-workflow`](skills/setup-workflow/SKILL.md) | workflow が使う固定 label を repository に作成・検証する |
 | [`plan-requirement`](skills/plan-requirement/SKILL.md) | 要件を整理して調査・設計・実装計画を親 Issue に追記し、承認後に依存関係付きの task sub-issue へ分割する |
-| [`manage-task-sessions`](skills/manage-task-sessions/SKILL.md) | 要件の管理セッションから task・PR の作業をクラウドに依頼し、追加指示を同じ子セッションへ送る |
+| [`manage-task-sessions`](skills/manage-task-sessions/SKILL.md) | 要件の管理セッションから task・PR の作業をクラウドに依頼し、追加指示を同じ作業セッションへ送る |
 | [`pick-task`](skills/pick-task/SKILL.md) | 定期実行向けに、着手可能な task を1件選択して確保する |
 | [`implement-task`](skills/implement-task/SKILL.md) | 指定された task を実装して Pull Request を作る |
 | [`create-follow-up`](skills/create-follow-up/SKILL.md) | task 範囲外で見つけた改善を重複のない backlog Issue として提案する |
@@ -167,18 +167,18 @@ claude --cloud "PR #123 を引き継いで、レビュー指摘を修正して P
 
 ### 要件ごとの管理セッション
 
-親 Issue を設計した会話で `$manage-task-sessions task #123 の実装をクラウドに依頼して` と頼みます。定期実行が作った既存 PR も `$manage-task-sessions PR #456 のレビュー指摘への対応をクラウドに依頼して` と引き継げます。その後は同じ会話で「#456 の互換性も確認して」と頼むと、担当の子セッションに追加指示が届きます。Claude Code では管理ボードを非公開の Artifact として作り、各 task の Issue・PR・担当の子セッションを開くリンクを並べるので、子のセッションを開いて直接指示することもできます。
+親 Issue を設計した会話で `$manage-task-sessions task #123 の実装をクラウドに依頼して` と頼みます。定期実行が作った既存 PR も `$manage-task-sessions PR #456 のレビュー指摘への対応をクラウドに依頼して` と引き継げます。その後は同じ会話で「#456 の互換性も確認して」と頼むと、担当の作業セッションに追加指示が届きます。Claude Code では管理ボードを非公開の Artifact として作り、各 task の Issue・PR・担当の作業セッションを開くリンクを並べるので、作業セッションを開いて直接指示することもできます。
 
-Codex デスクトップで「task #123 の実装用に Codex Cloud の子チャットを作って」と指定すると、対象のクラウド環境で子を作り、追加指示も同じチャットに送ります。子の環境には対象 repository と担当スキルを用意します。
+Codex デスクトップで「task #123 の実装用に Codex Cloud の作業チャットを作って」と指定すると、対象のクラウド環境で作業チャットを作り、追加指示も同じチャットに送ります。作業チャットの環境には対象 repository と担当スキルを用意します。
 
-実行先を省略すると、認証済みの Claude Code CLI を使います。上記の [Cloud sessions](#cloud-sessions) の設定で、子が実装を担当する環境では `software-factory@yami-beta` も有効にしてください。
+実行先を省略すると、認証済みの Claude Code CLI を使います。上記の [Cloud sessions](#cloud-sessions) の設定で、作業セッションが実装を担当する環境では `software-factory@yami-beta` も有効にしてください。
 
 たとえば、通知一覧に未読フィルターを追加する場合は、次のように進めます（番号は架空です）。
 
 1. 親 Issue を設計した会話で「`$manage-task-sessions task #234 の実装をクラウドに依頼して`」と頼みます。
-2. 子セッションが task `#234` の実装を終え、親の会話に PR `#567` のリンクが返ります。
-3. 返されたリンクから GitHub で PR `#567` を開き、**Files changed** で未読だけに絞り込めるかをレビューします。修正が必要なら、同じ親の会話で「`PR #567` で、未読が0件のときに空の一覧が表示されるよう子に修正を依頼して」と頼みます。
-4. 同じ子セッションが PR `#567` のブランチに修正を追加コミットして push します。利用者はその PR の **Commits** から追加コミットの差分を開き、未読が0件のときに空の一覧が表示されるようになったかを再レビューします。
+2. 作業セッションが task `#234` の実装を終え、管理セッションの会話に PR `#567` のリンクが返ります。
+3. 返されたリンクから GitHub で PR `#567` を開き、**Files changed** で未読だけに絞り込めるかをレビューします。修正が必要なら、同じ管理セッションの会話で「`PR #567` で、未読が0件のときに空の一覧が表示されるよう作業セッションに修正を依頼して」と頼みます。
+4. 同じ作業セッションが PR `#567` のブランチに修正を追加コミットして push します。利用者はその PR の **Commits** から追加コミットの差分を開き、未読が0件のときに空の一覧が表示されるようになったかを再レビューします。
 
 ### Skill design
 
