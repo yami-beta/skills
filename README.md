@@ -12,7 +12,7 @@ Claude Code では plugin として、Codex など他のエージェントでは
 
 | Plugin | Skill |
 | --- | --- |
-| `yami-beta-skills` | `commit`, `pr-create`, `pr-resume`, `pr-merge`, `pr-monitor`, `cloud-handoff` |
+| `yami-beta-skills` | `commit`, `pr-create`, `pr-resume`, `pr-merge`, `pr-monitor`, `cloud-handoff`, `propose-skill-improvement` |
 | `software-factory` | `setup-workflow`, `plan-requirement`, `manage-task-sessions`, `pick-task`, `implement-task`, `create-follow-up`, `sync-issues` |
 
 `software-factory` は `commit` と `pr-create` を使うため `yami-beta-skills` に依存しており、導入すると `yami-beta-skills` も導入されます。リポジトリ固有の運用に依存するため、`--scope project` で対象リポジトリに導入します。
@@ -60,7 +60,7 @@ marketplace 内の plugin は、導入しなくても `enabledPlugins` で有効
 [GitHub CLI](https://cli.github.com/) の `gh skill`（preview）で導入します。skill によって適した scope が異なります。
 
 - **project scope**（`--scope` の既定値）: GitHub の issue や label を前提とする Software factory の skill（`setup-workflow`, `plan-requirement`, `manage-task-sessions`, `pick-task`, `implement-task`, `create-follow-up`, `sync-issues`）。リポジトリ固有の運用に依存するため、対象リポジトリの中で導入します。
-- **user scope**: リポジトリ固有の前提を持たない `commit`, `pr-create`, `pr-resume`, `pr-merge`, `pr-monitor`, `cloud-handoff`。
+- **user scope**: リポジトリ固有の前提を持たない `commit`, `pr-create`, `pr-resume`, `pr-merge`, `pr-monitor`, `cloud-handoff`, `propose-skill-improvement`。
 
 ```sh
 # Software factory の skill を project scope へ（対象リポジトリ内で実行）
@@ -69,7 +69,7 @@ for s in setup-workflow plan-requirement manage-task-sessions pick-task implemen
 done
 
 # 汎用 skill を user scope へ
-for s in commit pr-create pr-resume pr-merge pr-monitor cloud-handoff; do
+for s in commit pr-create pr-resume pr-merge pr-monitor cloud-handoff propose-skill-improvement; do
   gh skill install yami-beta/skills "$s" --agent claude-code --scope user
 done
 ```
@@ -148,6 +148,16 @@ claude --cloud "PR #123 を引き継いで、レビュー指摘を修正して P
   }
 }
 ```
+
+## Skill improvement
+
+[`propose-skill-improvement`](skills/propose-skill-improvement/SKILL.md) は、セッションで使った skill の指示が原因で起きた摩擦（曖昧な指示による迷い、利用者からの訂正、やり直し、発火の誤り）を振り返り、skill の配布元 repository への改善提案 Issue にします。`SKILL.md` は書き換えず、採否は人間が triage で決めます。
+
+利用例: skill を使った作業の終わりに `$propose-skill-improvement`、または `$propose-skill-improvement pr-create` のように対象を指定します。
+
+導入先の skill は複製のため、提案は正本であるこのリポジトリに対して行います。このリポジトリは公開されているため、作業していた repository の固有名・コード・ログは提案に含めず、skill の記述に対して何が起きたかまで一般化します。他のリポジトリのクラウドセッションなど、このリポジトリへ書き込めない環境では、そのまま貼り付けられる Issue の title と本文を返します。
+
+提案先に `kind:requirement`、`workflow:backlog`、`origin:agent` がそろっていれば、その3つを付けて Software factory の backlog に並べます。採用する提案は `plan-requirement` から通常の workflow で進めます。
 
 ## Software factory
 

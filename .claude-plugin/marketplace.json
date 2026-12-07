@@ -8,7 +8,7 @@
     {
       "name": "yami-beta-skills",
       "source": "./",
-      "description": "commit と Pull Request の作成・引き継ぎ・監視・マージ、クラウドセッションへの作業引き継ぎ",
+      "description": "commit と Pull Request の作成・引き継ぎ・監視・マージ、クラウドセッションへの作業引き継ぎ、skill の改善提案",
       "author": {
         "name": "yami-beta"
       },
@@ -20,7 +20,8 @@
         "./skills/pr-resume",
         "./skills/pr-merge",
         "./skills/pr-monitor",
-        "./skills/cloud-handoff"
+        "./skills/cloud-handoff",
+        "./skills/propose-skill-improvement"
       ]
     },
     {
