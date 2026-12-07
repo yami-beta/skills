@@ -55,6 +55,21 @@ setup script の結果は環境単位でキャッシュされ、その環境の�
 
 marketplace 内の plugin は、導入しなくても `enabledPlugins` で有効になります。他の人と共有するリポジトリにコミットすると、marketplace を登録していない人の環境では plugin が見つからないエラーが表示されます。
 
+### apm (cloud sessions)
+
+クラウドセッションに plugin ではなく修飾なしの skill として導入したい場合は、[apm](https://github.com/microsoft/apm) で user scope（`~/.claude/skills`）へ導入します。手順は `scripts/install-skills.sh` にまとめてあり、環境の setup script からは導入する skill 名を渡して実行するだけです。
+
+```sh
+#!/bin/bash
+curl -fsSL --retry 3 https://raw.githubusercontent.com/yami-beta/skills/main/scripts/install-skills.sh \
+  | bash -s -- manage-task-sessions pr-create pr-merge pr-resume \
+  || echo "skill の導入に失敗しました（skill なしで起動します）" >&2
+```
+
+setup script が失敗するとセッションが起動しないため、末尾の `||` で導入の失敗を無視します。作業対象のリポジトリの `.claude/skills` と同名の skill は重複して表示されるため、引数に含めません。`~/.apm/apm.yml` は指定した skill だけの内容で上書きされます。
+
+取得する ref は `SKILLS_REF`（既定は `main`）、apm のバージョンは `APM_VERSION` で変えられます（`| SKILLS_REF=my-branch bash -s -- ...`）。クラウドセッションの proxy は api.github.com への問い合わせを 403 にするため、スクリプトは apm のバージョンを固定し、`apm install -g owner/repo` の代わりに `apm.yml` を書いてから `apm install -g` を実行します。
+
 ### gh skill
 
 [GitHub CLI](https://cli.github.com/) の `gh skill`（preview）で導入します。skill によって適した scope が異なります。
@@ -97,6 +112,8 @@ done
 └── skills/<skill-name>   # project scope の skill の symlink（このリポジトリ自身で使う）
 .claude-plugin/
 └── marketplace.json      # Claude Code plugin marketplace と各 plugin の skill 構成
+scripts/
+└── install-skills.sh     # クラウドセッションの setup script から skill を apm で導入する
 skills/
 └── <skill-name>/
     ├── SKILL.md          # 必須: YAML frontmatter と指示
