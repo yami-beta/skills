@@ -46,7 +46,7 @@ argument-hint: "[skill-name ...]"
 
 正本の現在の記述を取得できる場合は、問題の記述が残っていることを確認する。取得できない場合は、確認した導入先の版が古い可能性を不明点に記録する。
 
-[assets/skill-improvement-issue.md](assets/skill-improvement-issue.md) で、事実と推論を分けて記録する。変更案は具体的な文面まで書けるが、採否は人間が決める。
+[assets/skill-improvement-issue.md](assets/skill-improvement-issue.md) で、事実と推論を分けて記録する。title は `<skill-name>: <期待する変更の要約>` とする。変更案は具体的な文面まで書けるが、採否は人間が決める。
 
 label は提案先に存在するものだけを使う。`kind:requirement`、`workflow:backlog`、`origin:agent` の3つがすべて存在する場合はその3つだけを付け、1つでも欠けていれば label を付けない。label の作成、parent、dependency、assignee、milestone、`automation:enabled` の設定はしない。
 
