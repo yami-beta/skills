@@ -12,8 +12,8 @@ Claude Code では plugin として、Codex など他のエージェントでは
 
 | Plugin | Skill |
 | --- | --- |
-| `yami-beta-skills` | `commit`, `pr-create`, `pr-resume`, `pr-merge`, `pr-monitor`, `cloud-handoff` |
-| `software-factory` | `setup-workflow`, `plan-requirement`, `manage-task-sessions`, `pick-task`, `implement-task`, `create-follow-up`, `sync-issues` |
+| `yami-beta-skills` | `commit`, `pr-create`, `pr-resume`, `pr-merge`, `pr-monitor`, `cloud-handoff`, `manage-task-sessions` |
+| `software-factory` | `setup-workflow`, `plan-requirement`, `pick-task`, `implement-task`, `create-follow-up`, `sync-issues` |
 
 `software-factory` は `commit` と `pr-create` を使うため `yami-beta-skills` に依存しており、導入すると `yami-beta-skills` も導入されます。リポジトリ固有の運用に依存するため、`--scope project` で対象リポジトリに導入します。
 
@@ -74,17 +74,17 @@ setup script が失敗するとセッションが起動しないため、末尾�
 
 [GitHub CLI](https://cli.github.com/) の `gh skill`（preview）で導入します。skill によって適した scope が異なります。
 
-- **project scope**（`--scope` の既定値）: GitHub の issue や label を前提とする Software factory の skill（`setup-workflow`, `plan-requirement`, `manage-task-sessions`, `pick-task`, `implement-task`, `create-follow-up`, `sync-issues`）。リポジトリ固有の運用に依存するため、対象リポジトリの中で導入します。
-- **user scope**: リポジトリ固有の前提を持たない `commit`, `pr-create`, `pr-resume`, `pr-merge`, `pr-monitor`, `cloud-handoff`。
+- **project scope**（`--scope` の既定値）: GitHub の issue や label を前提とする Software factory の skill（`setup-workflow`, `plan-requirement`, `pick-task`, `implement-task`, `create-follow-up`, `sync-issues`）。リポジトリ固有の運用に依存するため、対象リポジトリの中で導入します。
+- **user scope**: リポジトリ固有の前提を持たない `commit`, `pr-create`, `pr-resume`, `pr-merge`, `pr-monitor`, `cloud-handoff`, `manage-task-sessions`。
 
 ```sh
 # Software factory の skill を project scope へ（対象リポジトリ内で実行）
-for s in setup-workflow plan-requirement manage-task-sessions pick-task implement-task create-follow-up sync-issues; do
+for s in setup-workflow plan-requirement pick-task implement-task create-follow-up sync-issues; do
   gh skill install yami-beta/skills "$s" --agent claude-code
 done
 
 # 汎用 skill を user scope へ
-for s in commit pr-create pr-resume pr-merge pr-monitor cloud-handoff; do
+for s in commit pr-create pr-resume pr-merge pr-monitor cloud-handoff manage-task-sessions; do
   gh skill install yami-beta/skills "$s" --agent claude-code --scope user
 done
 ```
@@ -109,7 +109,7 @@ done
 
 ```text
 .claude/
-└── skills/<skill-name>   # project scope の skill の symlink（このリポジトリ自身で使う）
+└── skills/<skill-name>   # このリポジトリ自身で使う skill の symlink
 .claude-plugin/
 └── marketplace.json      # Claude Code plugin marketplace と各 plugin の skill 構成
 scripts/
@@ -123,7 +123,7 @@ skills/
     └── agents/           # 任意: Codex/OpenAI 向け UI metadata
 ```
 
-このリポジトリ自身での作業では、project scope での導入が適した Software factory の skill（`setup-workflow`, `plan-requirement`, `manage-task-sessions`, `pick-task`, `implement-task`, `create-follow-up`, `sync-issues`）を、`.claude/skills/` の symlink から `skills/` の正本のまま読み込みます。checkout した branch の skill が使われるため、クラウドセッションでも setup script や plugin の導入は不要で、skill を編集する作業セッションも変更中の内容で動作します。呼び出し名は `/implement-task` のように修飾なしになります。`commit` や `pr-create` などの汎用 skill は対象外のため、user scope で導入します。symlink 対象の skill を plugin や `gh skill` でも導入していると重複して表示されるため、このリポジトリでは導入しないでください。
+このリポジトリ自身での作業では、project scope での導入が適した Software factory の skill（`setup-workflow`, `plan-requirement`, `pick-task`, `implement-task`, `create-follow-up`, `sync-issues`）と、作業セッションの管理に使う `manage-task-sessions` を、`.claude/skills/` の symlink から `skills/` の正本のまま読み込みます。checkout した branch の skill が使われるため、クラウドセッションでも setup script や plugin の導入は不要で、skill を編集する作業セッションも変更中の内容で動作します。呼び出し名は `/implement-task` のように修飾なしになります。`commit` や `pr-create` などの他の汎用 skill は対象外のため、user scope で導入します。symlink 対象の skill を plugin や `gh skill` でも導入していると重複して表示されるため、このリポジトリでは導入しないでください。
 
 `SKILL.md` の `name` は親ディレクトリ名と一致させ、64文字以内の lowercase kebab-case にします。`description` には skill の機能と発火条件の両方を記載します。`agents/` は Agent Skills specification が許容する追加ディレクトリであり、skill の移植性に必要な情報は `SKILL.md` と標準リソース内に保持します。
 
@@ -166,36 +166,39 @@ claude --cloud "PR #123 を引き継いで、レビュー指摘を修正して P
 }
 ```
 
+## Session management
+
+[`manage-task-sessions`](skills/manage-task-sessions/SKILL.md) は、1つの会話を管理セッションにして、Issue の実装や既存 PR の引き継ぎをクラウドの作業セッションに依頼し、追加指示を同じ作業セッションへ送ります。Issue の運用や label を前提にしないため、どのリポジトリでも使えます。管理する範囲は、sub-issue を持つ親 Issue があればその親 Issue、なければ会話で示した Issue・PR・依頼の集まりです。
+
+管理セッションにする会話で `$manage-task-sessions #123 の実装をクラウドに依頼して` と頼みます。既存 PR も `$manage-task-sessions PR #456 のレビュー指摘への対応をクラウドに依頼して` と引き継げます。その後は同じ会話で「#456 の互換性も確認して」と頼むと、担当の作業セッションに追加指示が届きます。Claude Code では管理ボードを非公開の Artifact として作り、各作業項目の Issue・PR・担当の作業セッションを開くリンクを並べるので、作業セッションを開いて直接指示することもできます。
+
+Codex デスクトップで「#123 の実装用に Codex Cloud の作業チャットを作って」と指定すると、対象のクラウド環境で作業チャットを作り、追加指示も同じチャットに送ります。作業チャットの環境には対象 repository を用意します。
+
+実行先を省略すると、Claude Code のクラウドセッションを使います。新規実装の進め方は、作業セッションが対象 repository の規約と、その環境で使えるスキルから選びます。既存 PR の引き継ぎには `pr-resume` を使うため、上記の [Cloud sessions](#cloud-sessions) の設定で、作業セッションの環境に `yami-beta-skills@yami-beta` を導入しておきます。[Software factory](#software-factory) を導入した repository では、作業セッションの環境で `software-factory@yami-beta` も有効にすると、Issue の実装に `implement-task` が使われ、label と依存関係の着手条件が守られます。
+
+たとえば、通知一覧に未読フィルターを追加する場合は、次のように進めます（番号は架空です）。
+
+1. 管理セッションにする会話で「`$manage-task-sessions #234 の実装をクラウドに依頼して`」と頼みます。
+2. 作業セッションが Issue `#234` の実装を終え、管理セッションの会話に PR `#567` のリンクが返ります。
+3. 返されたリンクから GitHub で PR `#567` を開き、**Files changed** で未読だけに絞り込めるかをレビューします。修正が必要なら、同じ管理セッションの会話で「`PR #567` で、未読が0件のときに空の一覧が表示されるよう作業セッションに修正を依頼して」と頼みます。
+4. 同じ作業セッションが PR `#567` のブランチに修正を追加コミットして push します。利用者はその PR の **Commits** から追加コミットの差分を開き、未読が0件のときに空の一覧が表示されるようになったかを再レビューします。
+
 ## Software factory
 
 既存の要件 Issue、または実装中に agent が提案した follow-up Issue を起点に、以下のスキルを順に組み合わせると、要件の整理から実装 Pull Request までを GitHub Issue の依存関係付きで進行できます。
 
 要件 Issue は自由形式で、初期段階では背景や要望だけの記述でも構いません。Agent は元の記述を保持し、コメントや codebase の調査結果を使って、利用者視点の課題と解決、実装に必要な合意と判断、task への分割を親 Issue に追記します。受入条件と検証方法は分割後の task Issue が持ちます。
 
+分割した task の実装をクラウドの作業セッションに任せ、進捗をまとめて追うには、親 Issue を設計した会話で [`manage-task-sessions`](#session-management) を使います。
+
 | Skill | 役割 |
 | --- | --- |
 | [`setup-workflow`](skills/setup-workflow/SKILL.md) | workflow が使う固定 label を repository に作成・検証する |
 | [`plan-requirement`](skills/plan-requirement/SKILL.md) | 要件を整理して調査・設計・実装計画を親 Issue に追記し、承認後に依存関係付きの task sub-issue へ分割する |
-| [`manage-task-sessions`](skills/manage-task-sessions/SKILL.md) | 要件の管理セッションから task・PR の作業をクラウドに依頼し、追加指示を同じ作業セッションへ送る |
 | [`pick-task`](skills/pick-task/SKILL.md) | 定期実行向けに、着手可能な task を1件選択して確保する |
 | [`implement-task`](skills/implement-task/SKILL.md) | 指定された task を実装して Pull Request を作る |
 | [`create-follow-up`](skills/create-follow-up/SKILL.md) | task 範囲外で見つけた改善を重複のない backlog Issue として提案する |
 | [`sync-issues`](skills/sync-issues/SKILL.md) | native metadata から workflow label を整合し、後続 task の解放と要件 Issue の完了を判定する |
-
-### 要件ごとの管理セッション
-
-親 Issue を設計した会話で `$manage-task-sessions task #123 の実装をクラウドに依頼して` と頼みます。定期実行が作った既存 PR も `$manage-task-sessions PR #456 のレビュー指摘への対応をクラウドに依頼して` と引き継げます。その後は同じ会話で「#456 の互換性も確認して」と頼むと、担当の作業セッションに追加指示が届きます。Claude Code では管理ボードを非公開の Artifact として作り、各 task の Issue・PR・担当の作業セッションを開くリンクを並べるので、作業セッションを開いて直接指示することもできます。
-
-Codex デスクトップで「task #123 の実装用に Codex Cloud の作業チャットを作って」と指定すると、対象のクラウド環境で作業チャットを作り、追加指示も同じチャットに送ります。作業チャットの環境には対象 repository と担当スキルを用意します。
-
-実行先を省略すると、認証済みの Claude Code CLI を使います。上記の [Cloud sessions](#cloud-sessions) の設定で、作業セッションが実装を担当する環境では `software-factory@yami-beta` も有効にしてください。
-
-たとえば、通知一覧に未読フィルターを追加する場合は、次のように進めます（番号は架空です）。
-
-1. 親 Issue を設計した会話で「`$manage-task-sessions task #234 の実装をクラウドに依頼して`」と頼みます。
-2. 作業セッションが task `#234` の実装を終え、管理セッションの会話に PR `#567` のリンクが返ります。
-3. 返されたリンクから GitHub で PR `#567` を開き、**Files changed** で未読だけに絞り込めるかをレビューします。修正が必要なら、同じ管理セッションの会話で「`PR #567` で、未読が0件のときに空の一覧が表示されるよう作業セッションに修正を依頼して」と頼みます。
-4. 同じ作業セッションが PR `#567` のブランチに修正を追加コミットして push します。利用者はその PR の **Commits** から追加コミットの差分を開き、未読が0件のときに空の一覧が表示されるようになったかを再レビューします。
 
 ### Skill design
 
@@ -308,7 +311,7 @@ native relationship の設定、再取得、または照合に失敗した task 
 
 ## Validation
 
-`gh skill publish --dry-run` で全 skill を Agent Skills specification に対して、`claude plugin validate .` で marketplace の定義を検証します。skill を追加・改名・削除したときは、`.claude-plugin/marketplace.json` の各 plugin の `skills` と、project scope の skill であれば `.claude/skills/` の symlink も更新します。
+`gh skill publish --dry-run` で全 skill を Agent Skills specification に対して、`claude plugin validate .` で marketplace の定義を検証します。skill を追加・改名・削除したときは、`.claude-plugin/marketplace.json` の各 plugin の `skills` と、`.claude/skills/` に symlink を置いている skill であればその symlink も更新します。
 
 ```sh
 rg -n 'label[-]free|without (using|relying on) label[s]' README.md skills
