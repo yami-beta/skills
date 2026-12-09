@@ -123,7 +123,7 @@ skills/
     └── agents/           # 任意: Codex/OpenAI 向け UI metadata
 ```
 
-このリポジトリ自身での作業では、project scope での導入が適した Software factory の skill（`setup-workflow`, `plan-requirement`, `pick-task`, `implement-task`, `create-follow-up`, `sync-issues`）と、作業セッションの管理に使う `manage-task-sessions` を、`.claude/skills/` の symlink から `skills/` の正本のまま読み込みます。checkout した branch の skill が使われるため、クラウドセッションでも setup script や plugin の導入は不要で、skill を編集する作業セッションも変更中の内容で動作します。呼び出し名は `/implement-task` のように修飾なしになります。`commit` や `pr-create` などの他の汎用 skill は対象外のため、user scope で導入します。symlink 対象の skill を plugin や `gh skill` でも導入していると重複して表示されるため、このリポジトリでは導入しないでください。
+このリポジトリ自身での作業では、project scope での導入が適した Software factory の skill（`setup-workflow`, `plan-requirement`, `pick-task`, `implement-task`, `create-follow-up`, `sync-issues`）と、作業セッションの管理に使う `manage-task-sessions` を、`.claude/skills/` の symlink から `skills/` の正本のまま読み込みます。checkout した branch の skill が使われるため、クラウドセッションでも setup script や plugin の導入は不要で、skill を編集する作業セッションも変更中の内容で動作します。呼び出し名は `/implement-task` のように修飾なしになります。`commit` や `pr-create` などの他の汎用 skill は対象外のため、user scope で導入します。symlink 対象の skill を plugin や `gh skill` でも導入していると重複して表示されるため、このリポジトリでは `software-factory` を導入しないでください。`yami-beta-skills` を plugin で導入している場合は `manage-task-sessions` が重複して表示され、修飾なしの `/manage-task-sessions` が checkout した branch の内容です。
 
 `SKILL.md` の `name` は親ディレクトリ名と一致させ、64文字以内の lowercase kebab-case にします。`description` には skill の機能と発火条件の両方を記載します。`agents/` は Agent Skills specification が許容する追加ディレクトリであり、skill の移植性に必要な情報は `SKILL.md` と標準リソース内に保持します。
 
