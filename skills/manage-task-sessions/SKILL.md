@@ -23,7 +23,7 @@ GitHub と担当の作業セッションの履歴を確認し、対応待ちの 
 
 この会話で作成した作業セッションについて、親 Issue URL、task / PR URL、実行先、作業セッションを再び指定できる ID、セッション名、作業セッションを開く URL を記録する。GitHub の native parent と PR が閉じる task を照合し、管理中の task に PR ができたら同じ担当に紐付ける。task と PR のどちらで依頼されても既存の担当を使う。対応が曖昧なら起動記録と GitHub を確認し、それでも特定できない場合だけ利用者に尋ねる。
 
-担当がいなければ、指定された実行先（省略時は Claude）に作業セッションを作る。親と対象の URL、作業元の branch、使うスキル、依頼範囲と完了条件を渡す。Claude Code の作業セッションには、管理セッションへの報告の宛先と時機も渡す（[管理ボード手順](references/management-board.md)）。作業セッションの環境には対象 repository へのアクセスと担当スキルが必要。
+担当がいなければ、指定された実行先（省略時は Claude）に作業セッションを作る。親と対象の URL、作業元の branch、使うスキル、依頼範囲と完了条件を渡す。Claude Code の作業セッションには、管理セッションへの報告の宛先と時機を渡し、報告に使う `send_message` の許可も用意する（[管理ボード手順](references/management-board.md)）。作業セッションの環境には対象 repository へのアクセスと担当スキルが必要。
 
 - 新規実装は `implement-task` に委ね、着手条件と repository 単位の排他を作業セッションの実行中も守る。
 - 既に open PR があれば `pr-resume` に委ね、実際の head repository / branch の最新の push 済み commit から同じ PR を更新する。定期実行が作った PR も引き継げる。元のセッションは管理対象に加えず、作業が競合する間は起動を待つ。
