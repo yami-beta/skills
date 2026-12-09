@@ -29,7 +29,7 @@ repository に `kind:task`、`workflow:ready`、`workflow:in-progress`、`workfl
 
 ## Implementation and completion
 
-task 専用 branch または worktree で、Issue の成果と受入条件を満たす変更を実装する。ユーザーの既存変更を保持し、repository 規約に従う。実装順序や調査方法は task に応じて選び、範囲外の refactor は混ぜない。
+task 専用 branch または worktree で、Issue の成果と受入条件を満たす変更を実装する。ユーザーの既存変更を保持し、repository 規約に従う。実装順序や調査方法は、利用者の指示と repository 規約に従い、指定がなければ task に応じて選ぶ。範囲外の refactor は混ぜない。
 
 変更と受入条件に応じて test の追加・更新、lint、typecheck、build、手動確認を選ぶ。repository の必須チェックは実施する。diff をレビューし、今回の変更による失敗は修正して関連チェックを再実行する。外部要因や利用者の判断が必要で進められない場合は blocker と未検証事項を報告する。
 
