@@ -133,7 +133,7 @@ skill は単体で完結させ、利用者側の `CLAUDE.md` や `AGENTS.md` な
 
 ## Git/GitHub workflow
 
-日々の commit と Pull Request 操作を担う skill です。`pr-create` は未コミットの変更があれば `commit` を呼び、PR 作成後に任意で `pr-monitor` を呼びます。`pr-merge` も CI が pending のとき `pr-monitor` を呼びます。
+日々の commit と Pull Request 操作を担う skill です。`pr-create` は未コミットの変更があれば `commit` を呼び、PR 作成後に `pr-monitor` で CI を監視します。`pr-merge` も CI が pending のとき `pr-monitor` を呼びます。
 
 | Skill | 役割 |
 | --- | --- |
