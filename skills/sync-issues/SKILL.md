@@ -29,11 +29,11 @@ native parent があれば task、parent がなく sub-issue があれば requir
 
 | 事実 | status |
 | --- | --- |
-| task を閉じる open PR がある | In review |
-| 担当者がいる | In progress |
+| task を閉じる ready for review の open PR がある | In review |
+| task を閉じる draft の open PR がある、または担当者がいる | In progress |
 | 上記がない | Todo |
 
-依存の有無では status を変えない。着手の可否は native dependency から判断する。task に `needs-input` が付いていれば外す。親・依存が不正な task、作業中または In review の task に open の依存がある場合、同じ task を閉じる open PR が複数ある場合は status を上の表どおりにしたうえで知らせる。不正とは親の欠落、自己参照、循環、別 repository への依存など、確認できた矛盾を指す。取得失敗とは区別して根拠を報告する。
+draft の PR を In progress、ready for review の PR を In review とするのは、GitHub の自動遷移と同じ規則にそろえ、画面操作による変更と書き合わないようにするため。依存の有無では status を変えない。着手の可否は native dependency から判断する。task に `needs-input` が付いていれば外す。親・依存が不正な task、作業中または In review の task に open の依存がある場合、同じ task を閉じる open PR が複数ある場合は status を上の表どおりにしたうえで知らせる。不正とは親の欠落、自己参照、循環、別 repository への依存など、確認できた矛盾を指す。取得失敗とは区別して根拠を報告する。
 
 ## Requirement の状態と完了
 

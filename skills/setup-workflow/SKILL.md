@@ -16,7 +16,7 @@ description: Prepare or verify the GitHub issue statuses and fixed labels the wo
 | Backlog | 未整理または planning 開始前 |
 | Todo | 次の workflow を開始できる |
 | In progress | planning、task 分割、実装のいずれかを実行中 |
-| In review | task を閉じる Pull Request が作成済み |
+| In review | task を閉じる ready for review の Pull Request がある |
 
 ## Label contract
 

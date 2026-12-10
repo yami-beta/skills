@@ -215,7 +215,7 @@ GitHub native metadata を事実の正本とし、作業段階は GitHub の Iss
 | Backlog | 未整理または planning 開始前 |
 | Todo | 次の workflow を開始できる |
 | In progress | planning、task 分割、実装のいずれかを実行中 |
-| In review | task を閉じる Pull Request 作成済みで、CI または人間の review 待ち |
+| In review | task を閉じる ready for review の Pull Request があり、CI または人間の review 待ち。draft の Pull Request の間は In progress |
 
 | Label | 意味 |
 | --- | --- |
@@ -249,7 +249,7 @@ task:        Todo -> In progress -> In review -> closed
 
 ### Pull Request 作成後
 
-`implement-task` は task を閉じる PR を作り、変更概要・検証結果を PR 本文に記録して終了します。status の In review は PR 作成済みの表示です。担当者は PR 対応中も保持します。
+`implement-task` は task を閉じる PR を作り、変更概要・検証結果を PR 本文に記録して終了します。status の In review は ready for review の PR がある表示で、draft の PR の間は In progress のままです。担当者は PR 対応中も保持します。
 
 レビュー、CI 失敗への修正、マージは人間が確認し、必要に応じてエージェントへ依頼します。既存 PR の実装作業を引き継ぐ場合は `pr-resume` を使います。例えば `$pr-resume <PR URL> レビュー指摘と CI 失敗を修正して PR を更新してください` と依頼します。Claude Code デスクトップアプリなど対応する環境では、引き継いだ PR の自動修正（Auto-fix）を現在のセッションで有効にします。マージで task が閉じた後、`sync-issues` が後続 task の着手可否を更新します。親要件は設計の「分割」と全 sub-issue の対応を確認し、作成漏れがなく全件 completed の場合だけ閉じます。
 
