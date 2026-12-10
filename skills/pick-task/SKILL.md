@@ -11,7 +11,7 @@ description: Select and claim one ready, automation-enabled GitHub task. Use for
 
 対象は `kind:task` と `automation:enabled` を持ち、status が Todo の open Issue。親が指定されていればその sub-issue に絞る。`GET /repos/{owner}/{repo}/planning-statuses` で Todo と In progress の `id` を名前で特定し、Issue の `status.id` と比べる。repository にこれらの status、`kind:task`、`automation:enabled` がなければ、更新せず `setup-workflow` が必要なことを返す。
 
-候補は `GET /repos/{owner}/{repo}/issues?state=open&labels=kind:task,automation:enabled` で取得し、応答の `status` で Todo に絞る。検索 API は反映の遅れとレート制限があるため候補の取得に使わない。status が未設定の Issue は候補にしない。旧 `workflow:*` label が付いた open Issue は status 方式への移行前とみなし、status にかかわらず候補にせず、移行が必要なことを報告する。
+候補は `GET /repos/{owner}/{repo}/issues?state=open&labels=kind:task,automation:enabled` で取得し、応答の `status` で Todo に絞る。検索 API は反映の遅れとレート制限があるため候補の取得に使わない。status が未設定の Issue は候補にしない。
 
 着手可能なのは、有効な native parent があり、依存がないか全件 closed、担当者・task を閉じる open PR がない task だけ。kind は1つを必要とする。依存は全ページを確認し、本文で代用しない。取得不能、不正な親、自己参照、循環、別 repository への依存がある候補は除外する。
 

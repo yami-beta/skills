@@ -15,7 +15,7 @@ GitHub 上の事実から管理対象 Issue の `kind:*`、Issue status、`needs
 
 作業段階は Issue statuses で表す。`GET /repos/{owner}/{repo}/planning-statuses` で Backlog・Todo・In progress・In review の `id` を名前で特定し、Issue の `status.id` と比べる。書き込みは REST の `PATCH /repos/{owner}/{repo}/issues/{issue_number}` に `status` を名前で渡す。GitHub の自動遷移や人間の画面操作で status が変わっていても、以下の判定で事実から再計算する。
 
-対象 repository にこれらの status と全固定 label（`kind:requirement`、`kind:task`、`needs-input`、`automation:enabled`、`origin:agent`）が必要。欠落時は Issue を変更せず `setup-workflow` が必要なことを返す。旧 `workflow:*` label が付いた open Issue は status 方式への移行前とみなし、変更せずに移行が必要なことを報告する。呼び出し元が repository 単位で定期・イベント・手動実行を直列化する。排他を確認できない自動実行は更新せず、手動実行も他の実行と重ねない。
+対象 repository にこれらの status と全固定 label（`kind:requirement`、`kind:task`、`needs-input`、`automation:enabled`、`origin:agent`）が必要。欠落時は Issue を変更せず `setup-workflow` が必要なことを返す。呼び出し元が repository 単位で定期・イベント・手動実行を直列化する。排他を確認できない自動実行は更新せず、手動実行も他の実行と重ねない。
 
 ## 判定の正本
 

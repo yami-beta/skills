@@ -13,7 +13,7 @@ description: Implement a specified ready GitHub task through a verified pull req
 
 既存 branch と task を閉じる open PR を確認する。該当 PR があれば URL と状態を返して終了する。status が In review なのに該当 PR を確認できなければ、不整合を報告し、新規実装しない。以下は新規実装・再開の条件とする。
 
-- task は open な native sub-issue で、単一の `kind:task` を持つ。新規着手は status が Todo の未担当 task に限定する。In progress の task は、自分だけが担当し、呼び出し元または利用者から同じ作業の継続と確認できる場合だけ再開する。status が未設定の task や、旧 `workflow:*` label が付いた task は status 方式への移行前とみなし、着手せず移行が必要なことを返す。
+- task は open な native sub-issue で、単一の `kind:task` を持つ。新規着手は status が Todo の未担当 task に限定する。In progress の task は、自分だけが担当し、呼び出し元または利用者から同じ作業の継続と確認できる場合だけ再開する。
 - native `blocked by` は全ページを取得して API の合計数と照合し、依存なしまたは全件 closed を確認する。取得不能、自己参照、循環、別 repository への依存を本文で代用しない。
 - scheduled invocation は `automation:enabled` が必須。人間・明示的な event invocation にはこの gate を追加しない。
 

@@ -11,7 +11,7 @@ description: Clarify an existing GitHub requirement and record its design, then 
 
 対象 repository と open な要件 Issue が必要。未指定なら対象を確認する。`kind:*` がなければ `kind:requirement` を付け、既に単一の `kind:requirement` なら保持する。他の kind や複数の kind は勝手に再分類しない。
 
-作業段階は Issue statuses で表す。`GET /repos/{owner}/{repo}/planning-statuses` で Backlog・Todo・In progress の `id` を名前で特定し、Issue の `status.id` と比べる。書き込みは REST の `status` に名前を渡し、GitHub の自動遷移には頼らない。必要な固定 label は `kind:requirement`、`kind:task`、`needs-input`。status や label の欠落時は Issue を変更せず `setup-workflow` が必要なことを返す。対象に旧 `workflow:*` label が付いていれば status 方式への移行前とみなし、Issue を変更せず移行が必要なことを返す。workflow 更新は呼び出し元が repository 単位で直列化し、手動実行も他の実行と重ねない。排他を確認できない自動実行は更新しない。
+作業段階は Issue statuses で表す。`GET /repos/{owner}/{repo}/planning-statuses` で Backlog・Todo・In progress の `id` を名前で特定し、Issue の `status.id` と比べる。書き込みは REST の `status` に名前を渡し、GitHub の自動遷移には頼らない。必要な固定 label は `kind:requirement`、`kind:task`、`needs-input`。status や label の欠落時は Issue を変更せず `setup-workflow` が必要なことを返す。workflow 更新は呼び出し元が repository 単位で直列化し、手動実行も他の実行と重ねない。排他を確認できない自動実行は更新しない。
 
 ## 理解を揃える
 
@@ -54,7 +54,7 @@ Issue と関連するコード・tests・規約を調べ、現在の挙動と期
 
 - 設計と既存 task を確認して必要な段階から再開する。status と label は設計完了や承認の証拠にしない。
 - task は単一の `kind:task` を付け、作成時に `status` を `Todo` と明示する。依存の有無で status は変えず、依存は native `blocked by` で表す。自己参照・循環・別 repository への依存は作成前に排除する。
-- 更新前に最新状態、更新後に結果を確認し、open な管理対象 Issue の `kind:*` を1つに保つ。旧 `workflow:*` label は付けない。無関係な label と `automation:enabled` は保持し、親からの opt-in 自動継承や status・label の暗黙作成はしない。必要な状態更新を確認できなければ task 作成へ進まない。
+- 更新前に最新状態、更新後に結果を確認し、open な管理対象 Issue の `kind:*` を1つに保つ。無関係な label と `automation:enabled` は保持し、親からの opt-in 自動継承や status・label の暗黙作成はしない。必要な状態更新を確認できなければ task 作成へ進まない。
 - 親子関係と依存は pagination を含む全件を取得し、API の合計数と照合する。親の不一致や計画外の依存は勝手に直さず報告する。自分が作った task の計画済み依存の欠落だけは補完できる。
 - API failure や timeout 後は実状態を調べ、結果不明の作成・更新を繰り返さない。部分作成した task は削除せず、metadata が未確認の task を後続依存や実装へ渡さない。
 

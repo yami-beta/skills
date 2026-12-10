@@ -243,17 +243,6 @@ requirement: Backlog -> In progress (+ needs-input) | Todo -> In progress -> clo
 task:        Todo -> In progress -> In review -> closed
 ```
 
-旧運用の `workflow:*` label（`workflow:backlog`、`workflow:ready`、`workflow:blocked`、`workflow:in-progress`、`workflow:review`）は使わない。`setup-workflow` は `workflow:needs-input` を `needs-input` に改名し、ほかの旧 label は作成も削除もしない。旧 `workflow:*` が付いた open Issue は status 方式への移行前とみなし、どの skill も着手や更新の対象にせず、移行が必要なことを報告する。移行では次の対応で status を設定してから旧 label を外し、その後 `sync-issues` の reconciliation を実行する。
-
-| 旧 label | 移行後 |
-| --- | --- |
-| `workflow:backlog` | Backlog |
-| `workflow:ready` | Todo |
-| `workflow:blocked` | Todo（依存は native dependency のまま） |
-| `workflow:in-progress` | In progress |
-| `workflow:review` | In review |
-| `workflow:needs-input` | In progress ＋ `needs-input` |
-
 担当者と status は GitHub の画面で作業状況を確認するために使います。同時実行は呼び出し元で防ぎ、同じ repository の定期実行・イベント・手動実行を直列にします。自動実行は共通の排他枠を使い、これを保証できない環境では手動で1件ずつ実行します。同じ GitHub アカウントを使う別 session も同時に動かしません。`sync-issues` → `pick-task` → `implement-task` は1回の連続した実行として扱い、途中で別の実行を割り込ませません。
 
 担当設定に失敗したら実装を始めません。中断時は担当を保持し、担当者が再開するか、変更内容を確認して明示的に担当を解除します。同じアカウントが担当しているという理由だけで、別 session の作業を引き継ぎません。
@@ -299,23 +288,9 @@ Process at most one task in this run.
 
 PR の作成結果が不明なら既存 PR を再検索し、重複作成しません。metadata が確認不能なときは後続段階へ進みません。
 
-### Migration from body dependency declarations
-
-旧運用の task 本文に `- Depends on: #123, #456` のような行がある repository は、次の順序で native issue dependencies へ移行します。移行中は対象 Issue から `automation:enabled` を外し、scheduled execution を停止しておきます。
-
-1. `setup-workflow` で Issue statuses を確認し、固定 label を作成・検証する。
-2. open な管理対象 task を列挙し、本文の依存宣言と想定する親 requirement を記録する。
-3. 参照先 Issue が同じ repository に存在すること、自己参照や循環がないこと、親子関係が一意であることを確認する。不明な参照は推測で補わない。
-4. native sub-issue の parent と native `blocked by` relationship を設定する。本文の依存宣言はまだ削除しない。
-5. Issue を再取得し、`parent` と pagination を含む `blockedBy` の集合が手順2の記録と完全に一致することを確認する。
-6. 完全一致した task だけ、本文から旧依存宣言と不要になった空の見出しを削除する。
-7. 本文と native metadata をもう一度取得してから `sync-issues` を実行し、status が事実と一致することを確認する。
-
-native relationship の設定、再取得、または照合に失敗した task では、本文の旧依存宣言を削除せず、`automation:enabled` も付けません。その task の自動実装は停止し、確認できた事実と失敗箇所を報告します。途中まで native relationship が設定された場合も自動化は停止したままにし、再取得した実状態と移行前の記録を比較してから同じ手順を再開します。
-
 ### Rollout and rollback
 
-移行後は一度に全面開放せず、次の順で自動化を有効にします。
+導入後は一度に全面開放せず、次の順で自動化を有効にします。
 
 1. 全管理対象 Issue の native metadata、status、label を reconciliation で検証する。
 2. native prerequisite をすべて満たした少数の Todo の task にだけ `automation:enabled` を付ける。
@@ -330,13 +305,12 @@ native relationship の設定、再取得、または照合に失敗した task 
 
 ```sh
 rg -n 'label[-]free|without (using|relying on) label[s]' README.md skills
-rg -n 'Depends[ ]on' skills
-rg -n 'Depends[ ]on' README.md
+rg -n 'Depends[ ]on' README.md skills
 gh skill publish --dry-run
 claude plugin validate .
 ```
 
-最初の2つの検索は旧 workflow 方針が残っていないことを確認し、結果が0件になることを期待します。3つ目の検索結果はこの移行手順内の例示だけであることを確認します。
+2つの検索は旧 workflow 方針が残っていないことを確認し、結果が0件になることを期待します。
 
 skill 名とディレクトリ名の一致、必須 frontmatter（`name` / `description`）、`allowed-tools` が文字列であること、install metadata（`metadata.github-*`）が混入していないことなどを検査します。`license` 未指定の warning は、リポジトリルートの `LICENSE` を正とするため許容します。
 
