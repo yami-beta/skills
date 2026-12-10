@@ -11,15 +11,15 @@ description: Implement a specified ready GitHub task through a verified pull req
 
 対象 repository と単一の task Issue が必要。未指定なら backlog を探索せず対象を要求する。Issue、親の設計、関連コメントと規約から実装範囲を把握する。
 
-既存 branch と task を閉じる open PR を確認する。該当 PR があれば URL と状態を返して終了する。`workflow:review` なのに該当 PR を確認できなければ、不整合を報告し、新規実装しない。以下は新規実装・再開の条件とする。
+既存 branch と task を閉じる open PR を確認する。該当 PR があれば URL と状態を返して終了する。status が In review なのに該当 PR を確認できなければ、不整合を報告し、新規実装しない。以下は新規実装・再開の条件とする。
 
-- task は open な native sub-issue で、単一の `kind:task` と単一の workflow を持つ。新規着手は未担当の `workflow:ready` に限定する。`workflow:in-progress` は、自分だけが担当し、呼び出し元または利用者から同じ作業の継続と確認できる場合だけ再開する。
+- task は open な native sub-issue で、単一の `kind:task` を持つ。新規着手は status が Todo の未担当 task に限定する。In progress の task は、自分だけが担当し、呼び出し元または利用者から同じ作業の継続と確認できる場合だけ再開する。status が未設定の task や、旧 `workflow:*` label が付いた task は status 方式への移行前とみなし、着手せず移行が必要なことを返す。
 - native `blocked by` は全ページを取得して API の合計数と照合し、依存なしまたは全件 closed を確認する。取得不能、自己参照、循環、別 repository への依存を本文で代用しない。
 - scheduled invocation は `automation:enabled` が必須。人間・明示的な event invocation にはこの gate を追加しない。
 
-repository に `kind:task`、`workflow:ready`、`workflow:in-progress`、`workflow:review`、`automation:enabled` が必要。欠落時は更新せず `setup-workflow` が必要なことを返す。呼び出し元は repository 単位で定期・イベント・手動実行を直列化し、排他を確認できない自動実行は更新しない。
+status は `GET /repos/{owner}/{repo}/planning-statuses` で Todo・In progress・In review の `id` を名前で特定し、Issue の `status.id` と比べる。書き込みは REST の `PATCH /repos/{owner}/{repo}/issues/{issue_number}` に `status` を名前で渡す。GitHub の自動遷移には頼らない。repository にこれらの status と `kind:task`、`automation:enabled` が必要。欠落時は更新せず `setup-workflow` が必要なことを返す。呼び出し元は repository 単位で定期・イベント・手動実行を直列化し、排他を確認できない自動実行は更新しない。
 
-新規着手の場合は自分を assign し、workflow を `in-progress` にする。コード変更前に、自分だけが担当する単一の `workflow:in-progress`、有効な親・依存・opt-in 条件、既存 PR なしを再確認する。確認できなければ実装しない。
+新規着手の場合は自分を assign し、status を In progress にする。コード変更前に再取得し、自分だけが担当する In progress、有効な親・依存・opt-in 条件、既存 PR なしを再確認する。確認できなければ実装しない。
 
 ## Attribution
 
@@ -38,7 +38,7 @@ task 専用 branch または worktree で、Issue の成果と受入条件を満
 - task の変更を commit・push し、適用される attribution を実際のコミット本文で確認する。既存の同名 branch を上書きしない。
 - PR 本文の冒頭で、この変更で何がどう変わるかを説明する。差分の意図を理解するために必要な設計判断やリスクを添え、同じ repository の task を閉じる `Closes #<task-number>` を記載する。
 - Checks で確認できる合否やテスト件数の転載は省く。検証については、レビュー判断に影響するときに、受入条件のどの挙動をどの経路で確認したか、どこが未確認かを書く。
-- 作成した PR を再取得して attribution と close 対象を確認し、task を単一の `workflow:review` に整合する。Issue は merge 前に閉じず、担当者を保持する。
+- 作成した PR を再取得して attribution と close 対象を確認し、task の status を In review にする。Issue は merge 前に閉じず、担当者を保持する。
 
 範囲外の独立した改善は根拠とともに保持し、PR と task の状態を確認した後、関連候補をまとめて最大3件まで `create-follow-up` へ渡す。候補なしなら呼び出さず、重複・作成失敗でも完成した PR を取り消さない。
 
@@ -50,6 +50,6 @@ PR 本文を引き継ぎ情報とし、追加の管理コメントは作らな�
 - PR 作成結果が不明な timeout 後は、head branch と `Closes` 対象で検索してから再試行する。
 - task が完了しなかった場合でも独立して再現できる follow-up 候補は終了時の報告で `create-follow-up` へ渡せるが、元 task の failure と blocker を先に報告する。
 - task の要件を満たさない partial PR は、明示的な方針がない限り作らない。
-- label 更新の直前に Issue を再取得する。既存の無関係な label と `automation:enabled` は保持し、目標 workflow label の存在と更新後の単一性を確認する。workflow skill が label を作成してはならない。
-- コード変更前に担当設定や `workflow:in-progress` の確認に失敗したら実装しない。自分が追加した担当だけを安全に外せる場合は外し、`sync-issues` で状態を再計算する。
-- コード変更後の中断では担当を保持し、変更場所と再開に必要な情報を呼び出し元へ返す。PR 作成後の label 更新失敗は `sync-issues` で修復し、PR を作り直さない。
+- status 更新の直前に Issue を再取得し、更新後にも再取得して目標の status を確認する。label と `automation:enabled` は変更しない。workflow skill が status や label を作成してはならない。
+- コード変更前に担当設定や In progress の確認に失敗したら実装しない。自分が追加した担当だけを安全に外せる場合は外し、`sync-issues` で状態を再計算する。
+- コード変更後の中断では担当を保持し、変更場所と再開に必要な情報を呼び出し元へ返す。PR 作成後の status 更新失敗は `sync-issues` で修復し、PR を作り直さない。
