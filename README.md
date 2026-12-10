@@ -74,7 +74,7 @@ setup script が失敗するとセッションが起動しないため、末尾�
 
 [GitHub CLI](https://cli.github.com/) の `gh skill`（preview）で導入します。skill によって適した scope が異なります。
 
-- **project scope**（`--scope` の既定値）: GitHub の issue や label を前提とする Software factory の skill（`setup-workflow`, `plan-requirement`, `pick-task`, `implement-task`, `create-follow-up`, `sync-issues`）。リポジトリ固有の運用に依存するため、対象リポジトリの中で導入します。
+- **project scope**（`--scope` の既定値）: GitHub の Issue statuses や label を前提とする Software factory の skill（`setup-workflow`, `plan-requirement`, `pick-task`, `implement-task`, `create-follow-up`, `sync-issues`）。リポジトリ固有の運用に依存するため、対象リポジトリの中で導入します。
 - **user scope**: リポジトリ固有の前提を持たない `commit`, `pr-create`, `pr-resume`, `pr-merge`, `pr-monitor`, `cloud-handoff`, `manage-task-sessions`。
 
 ```sh
@@ -174,7 +174,7 @@ claude --cloud "PR #123 を引き継いで、レビュー指摘を修正して P
 
 Codex デスクトップで「#123 の実装用に Codex Cloud の作業チャットを作って」と指定すると、対象のクラウド環境で作業チャットを作り、追加指示も同じチャットに送ります。作業チャットの環境には対象 repository を用意します。
 
-実行先を省略すると、Claude Code のクラウドセッションを使います。新規実装の進め方は、作業セッションが対象 repository の規約と、その環境で使えるスキルから選びます。既存 PR の引き継ぎには `pr-resume` を使うため、上記の [Cloud sessions](#cloud-sessions) の設定で、作業セッションの環境に `yami-beta-skills@yami-beta` を導入しておきます。[Software factory](#software-factory) を導入した repository では、作業セッションの環境で `software-factory@yami-beta` も有効にすると、Issue の実装に `implement-task` が使われ、label と依存関係の着手条件が守られます。
+実行先を省略すると、Claude Code のクラウドセッションを使います。新規実装の進め方は、作業セッションが対象 repository の規約と、その環境で使えるスキルから選びます。既存 PR の引き継ぎには `pr-resume` を使うため、上記の [Cloud sessions](#cloud-sessions) の設定で、作業セッションの環境に `yami-beta-skills@yami-beta` を導入しておきます。[Software factory](#software-factory) を導入した repository では、作業セッションの環境で `software-factory@yami-beta` も有効にすると、Issue の実装に `implement-task` が使われ、status・label と依存関係の着手条件が守られます。
 
 たとえば、通知一覧に未読フィルターを追加する場合は、次のように進めます（番号は架空です）。
 
@@ -193,12 +193,12 @@ Codex デスクトップで「#123 の実装用に Codex Cloud の作業チャ�
 
 | Skill | 役割 |
 | --- | --- |
-| [`setup-workflow`](skills/setup-workflow/SKILL.md) | workflow が使う固定 label を repository に作成・検証する |
+| [`setup-workflow`](skills/setup-workflow/SKILL.md) | workflow が使う Issue statuses を確認し、固定 label を repository に作成・検証する |
 | [`plan-requirement`](skills/plan-requirement/SKILL.md) | 要件を整理して調査・設計・実装計画を親 Issue に追記し、承認後に依存関係付きの task sub-issue へ分割する |
 | [`pick-task`](skills/pick-task/SKILL.md) | 定期実行向けに、着手可能な task を1件選択して確保する |
 | [`implement-task`](skills/implement-task/SKILL.md) | 指定された task を実装して Pull Request を作る |
 | [`create-follow-up`](skills/create-follow-up/SKILL.md) | task 範囲外で見つけた改善を重複のない backlog Issue として提案する |
-| [`sync-issues`](skills/sync-issues/SKILL.md) | native metadata から workflow label を整合し、後続 task の解放と要件 Issue の完了を判定する |
+| [`sync-issues`](skills/sync-issues/SKILL.md) | native metadata から Issue status と `needs-input` を整合し、後続 task の解放と要件 Issue の完了を判定する |
 
 ### Skill design
 
@@ -208,44 +208,48 @@ Codex デスクトップで「#123 の実装用に Codex Cloud の作業チャ�
 
 ### Workflow metadata contract
 
-GitHub native metadata を事実の正本とし、固定 label を検索、可視化、scheduled dispatch に使う。workflow を導入する repository では、最初に `setup-workflow` で必要 label を準備する。
+GitHub native metadata を事実の正本とし、作業段階は GitHub の Issue statuses（パブリックプレビュー）、段階とは別の情報は固定 label で表す。同じ情報を status と label の両方で持たない。workflow を導入する repository では、最初に `setup-workflow` で Issue statuses が使えることを確認し、必要 label を準備する。Issue statuses が使えない repository では workflow を使えない。
+
+| Status | 意味 |
+| --- | --- |
+| Backlog | 未整理または planning 開始前 |
+| Todo | 次の workflow を開始できる |
+| In progress | planning、task 分割、実装のいずれかを実行中 |
+| In review | task を閉じる ready for review の Pull Request があり、CI または人間の review 待ち。draft の Pull Request の間は In progress |
 
 | Label | 意味 |
 | --- | --- |
 | `kind:requirement` | 人間または agent が作成した要件、または複数 task をまとめる親 Issue |
 | `kind:task` | 原則1つの Pull Request で完了する実装 sub-issue |
-| `workflow:backlog` | 未整理または planning 開始前 |
-| `workflow:needs-input` | 人間による判断・入力待ち |
-| `workflow:ready` | 次の workflow を開始できる |
-| `workflow:blocked` | open または確認不能な dependency がある |
-| `workflow:in-progress` | planning、task 分割、実装のいずれかを実行中 |
-| `workflow:review` | Pull Request 作成済みで CI または人間の review 待ち |
+| `needs-input` | In progress の requirement が、人間による判断・入力を待っている |
 | `automation:enabled` | scheduled agent がこの Issue を処理してよいという opt-in gate |
 | `origin:agent` | agent が発見し、人間の triage 待ちとして作成した follow-up Issue |
 
-open な workflow 管理対象 Issue は `kind:*` と `workflow:*` をそれぞれ1つだけ持つ。`automation:enabled` は workflow state とは独立して付け外しする。priority label は作らず、repository の規約、milestone due date、Issue 番号から dispatch 時に決める。
+open な workflow 管理対象 Issue は `kind:*` を1つだけ持ち、status は必ず1つになる。`needs-input` は open で In progress の requirement にだけ付ける。`automation:enabled` は作業段階とは独立して付け外しする。priority label は作らず、repository の規約、milestone due date、Issue 番号から dispatch 時に決める。
+
+skill は実行ごとに `GET /repos/{owner}/{repo}/planning-statuses` を取得し、名前から特定した status の `id` で Issue の `status.id` を比べる。status の書き込みは REST の `status` に名前を渡し、open 状態の status だけを書く。GitHub の自動遷移（assign や PR のリンクによるもの）には頼らず、人間の画面操作で status が変わっても `sync-issues` が事実から再計算する。検証時点では、open 中の status 変更は Issue のタイムラインにも events API にも記録されなかった。
 
 状態の事実が矛盾する場合は、次の優先順位で扱う。
 
-1. Issue の open / closed を完了状態の正本にする。`workflow:done` は作らず、closed Issue の workflow label は判定に使わない。
-2. requirement と task の階層は native sub-issue、task の prerequisite は native issue dependency を正本にする。
+1. Issue の open / closed を完了状態の正本にする。close すると GitHub が status を Done / Not planned / Duplicate に連動させる。closed Issue の status と label は判定に使わない。
+2. requirement と task の階層は native sub-issue、task の prerequisite は native issue dependency を正本にする。依存待ちを表す status や label は持たない。
 3. assignee、task を閉じる open Pull Request を実行中状態の根拠にする。
-4. `workflow:*` は上記の事実を検索・表示しやすくした materialized state とし、reconciliation で欠落・重複・矛盾を修復する。
+4. status と `needs-input` は上記の事実を検索・表示しやすくした materialized state とし、reconciliation で欠落・矛盾を修復する。
 
-基本遷移は次のとおり。
+基本遷移は次のとおり。`+ needs-input` は status ではなく label の付与を表す。
 
 ```text
-requirement: backlog -> in-progress -> needs-input | ready -> in-progress -> closed
-task:        blocked | ready -> in-progress -> review -> closed
+requirement: Backlog -> In progress (+ needs-input) | Todo -> In progress -> closed
+task:        Todo -> In progress -> In review -> closed
 ```
 
-担当者と label は GitHub の画面で作業状況を確認するために使います。同時実行は呼び出し元で防ぎ、同じ repository の定期実行・イベント・手動実行を直列にします。自動実行は共通の排他枠を使い、これを保証できない環境では手動で1件ずつ実行します。同じ GitHub アカウントを使う別 session も同時に動かしません。`sync-issues` → `pick-task` → `implement-task` は1回の連続した実行として扱い、途中で別の実行を割り込ませません。
+担当者と status は GitHub の画面で作業状況を確認するために使います。同時実行は呼び出し元で防ぎ、同じ repository の定期実行・イベント・手動実行を直列にします。自動実行は共通の排他枠を使い、これを保証できない環境では手動で1件ずつ実行します。同じ GitHub アカウントを使う別 session も同時に動かしません。`sync-issues` → `pick-task` → `implement-task` は1回の連続した実行として扱い、途中で別の実行を割り込ませません。
 
 担当設定に失敗したら実装を始めません。中断時は担当を保持し、担当者が再開するか、変更内容を確認して明示的に担当を解除します。同じアカウントが担当しているという理由だけで、別 session の作業を引き継ぎません。
 
 ### Pull Request 作成後
 
-`implement-task` は task を閉じる PR を作り、変更概要・検証結果を PR 本文に記録して終了します。`workflow:review` は PR 作成済みの表示です。担当者は PR 対応中も保持します。
+`implement-task` は task を閉じる PR を作り、変更概要・検証結果を PR 本文に記録して終了します。status の In review は ready for review の PR がある表示で、draft の PR の間は In progress のままです。担当者は PR 対応中も保持します。
 
 レビュー、CI 失敗への修正、マージは人間が確認し、必要に応じてエージェントへ依頼します。既存 PR の実装作業を引き継ぐ場合は `pr-resume` を使います。例えば `$pr-resume <PR URL> レビュー指摘と CI 失敗を修正して PR を更新してください` と依頼します。Claude Code デスクトップアプリなど対応する環境では、引き継いだ PR の自動修正（Auto-fix）を現在のセッションで有効にします。マージで task が閉じた後、`sync-issues` が後続 task の着手可否を更新します。親要件は設計の「分割」と全 sub-issue の対応を確認し、作成漏れがなく全件 completed の場合だけ閉じます。
 
@@ -255,15 +259,15 @@ task:        blocked | ready -> in-progress -> review -> closed
 
 実装または review 中に現在の task 範囲外の改善を見つけた場合、現在の変更へ混ぜず、Pull Request の作成と確認後に `create-follow-up` で standalone requirement を提案します。作業中は候補と根拠を保持し、最後に関連する候補をまとめて重複を検索するため、発見のたびに Issue を作成しません。
 
-作成する Issue は `kind:requirement`、`workflow:backlog`、`origin:agent` を持ち、source Issue/PR、確認できた根拠、期待成果、現在の task との境界、受入条件を記録します。native parent、dependency、assignee、`automation:enabled` は設定しません。人間が triage し、採用する場合に `plan-requirement` から通常の planning workflow を開始します。
+作成する Issue は `kind:requirement`、`origin:agent` と status Backlog を持ち、source Issue/PR、確認できた根拠、期待成果、現在の task との境界、受入条件を記録します。native parent、dependency、assignee、`automation:enabled` は設定しません。人間が triage し、採用する場合に `plan-requirement` から通常の planning workflow を開始します。
 
 follow-up の作成失敗や重複は、完成した source Pull Request を取り消す理由にしません。security finding や秘密情報は公開 Issue にせず、人間へ安全な報告経路が必要なことを返します。定期的な codebase 探索による Issue 生成はこの workflow に含めず、初期運用では実装・review 中に得た具体的な発見だけを対象にします。
 
 ### Trigger patterns
 
-特定の open Issue の label を修復する場合は、`sync-issues` にその Issue を指定します。親や依存先は判定に必要な範囲で参照し、更新対象は指定した1件に限ります。
+特定の open Issue の status や label を修復する場合は、`sync-issues` にその Issue を指定します。親や依存先は判定に必要な範囲で参照し、更新対象は指定した1件に限ります。
 
-定期実行では `sync-issues` → `pick-task` → `implement-task` の順に実行し、最大1件の task を扱います。候補は `kind:task`、`workflow:ready`、`automation:enabled` を持つ open Issue に限定します。
+定期実行では `sync-issues` → `pick-task` → `implement-task` の順に実行し、最大1件の task を扱います。候補は `kind:task`、`automation:enabled` を持ち、status が Todo の open Issue に限定します。
 
 イベント駆動では、承認済みの task 分割後に依存のない task を `implement-task` に渡します。task が閉じたら `sync-issues` の event mode で後続 task と親要件を再評価します。どちらも repository の共通の排他枠で直列実行します。
 
@@ -284,26 +288,12 @@ Process at most one task in this run.
 
 PR の作成結果が不明なら既存 PR を再検索し、重複作成しません。metadata が確認不能なときは後続段階へ進みません。
 
-### Migration from body dependency declarations
-
-旧運用の task 本文に `- Depends on: #123, #456` のような行がある repository は、次の順序で native issue dependencies へ移行します。移行中は対象 Issue から `automation:enabled` を外し、scheduled execution を停止しておきます。
-
-1. `setup-workflow` で固定 label を作成・検証する。
-2. open な管理対象 task を列挙し、本文の依存宣言と想定する親 requirement を記録する。
-3. 参照先 Issue が同じ repository に存在すること、自己参照や循環がないこと、親子関係が一意であることを確認する。不明な参照は推測で補わない。
-4. native sub-issue の parent と native `blocked by` relationship を設定する。本文の依存宣言はまだ削除しない。
-5. Issue を再取得し、`parent` と pagination を含む `blockedBy` の集合が手順2の記録と完全に一致することを確認する。
-6. 完全一致した task だけ、本文から旧依存宣言と不要になった空の見出しを削除する。
-7. 本文と native metadata をもう一度取得してから `sync-issues` を実行し、`workflow:ready` または `workflow:blocked` が native metadata と一致することを確認する。
-
-native relationship の設定、再取得、または照合に失敗した task では、本文の旧依存宣言を削除せず、`automation:enabled` も付けません。その task の自動実装は停止し、確認できた事実と失敗箇所を報告します。途中まで native relationship が設定された場合も自動化は停止したままにし、再取得した実状態と移行前の記録を比較してから同じ手順を再開します。
-
 ### Rollout and rollback
 
-移行後は一度に全面開放せず、次の順で自動化を有効にします。
+導入後は一度に全面開放せず、次の順で自動化を有効にします。
 
-1. 全管理対象 Issue の native metadata と workflow label を reconciliation で検証する。
-2. native prerequisite をすべて満たした少数の ready task にだけ `automation:enabled` を付ける。
+1. 全管理対象 Issue の native metadata、status、label を reconciliation で検証する。
+2. native prerequisite をすべて満たした少数の Todo の task にだけ `automation:enabled` を付ける。
 3. 共通 prompt を手動で1回実行し、reconciliation、担当設定、Pull Request、Issue close 後の後続 task 解放を確認する。
 4. 問題がなければ、対象 requirement または task 群を段階的に増やす。
 
@@ -315,13 +305,12 @@ native relationship の設定、再取得、または照合に失敗した task 
 
 ```sh
 rg -n 'label[-]free|without (using|relying on) label[s]' README.md skills
-rg -n 'Depends[ ]on' skills
-rg -n 'Depends[ ]on' README.md
+rg -n 'Depends[ ]on' README.md skills
 gh skill publish --dry-run
 claude plugin validate .
 ```
 
-最初の2つの検索は旧 workflow 方針が残っていないことを確認し、結果が0件になることを期待します。3つ目の検索結果はこの移行手順内の例示だけであることを確認します。
+2つの検索は旧 workflow 方針が残っていないことを確認し、結果が0件になることを期待します。
 
 skill 名とディレクトリ名の一致、必須 frontmatter（`name` / `description`）、`allowed-tools` が文字列であること、install metadata（`metadata.github-*`）が混入していないことなどを検査します。`license` 未指定の warning は、リポジトリルートの `LICENSE` を正とするため許容します。
 
