@@ -1,1 +1,1 @@
-stacked PR test: layer 1
+stacked PR test: layer 1 (amended)
