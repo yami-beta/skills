@@ -187,14 +187,14 @@ Codex デスクトップで「#123 の実装用に Codex Cloud の作業チャ�
 
 既存の要件 Issue、または実装中に agent が提案した follow-up Issue を起点に、以下のスキルを順に組み合わせると、要件の整理から実装 Pull Request までを GitHub Issue の依存関係付きで進行できます。
 
-要件 Issue は自由形式で、初期段階では背景や要望だけの記述でも構いません。Agent は元の記述を保持し、コメントや codebase の調査結果を使って、利用者視点の課題と解決、実装に必要な合意と判断、task への分割を親 Issue に追記します。受入条件と検証方法は分割後の task Issue が持ちます。
+要件 Issue は自由形式で、初期段階では背景や要望だけの記述でも構いません。Agent は元の記述を保持し、コメントや codebase の調査結果を使って、利用者視点の課題と解決、全体を方向づける決定、task への分割を親 Issue に追記します。設計の段階では全体像だけを決め、細部は各 task の実装と Pull Request のレビューで詰めます。受入条件と検証方法は分割後の task Issue が持ちます。
 
 分割した task の実装をクラウドの作業セッションに任せ、進捗をまとめて追うには、親 Issue を設計した会話で [`manage-task-sessions`](#session-management) を使います。
 
 | Skill | 役割 |
 | --- | --- |
 | [`setup-workflow`](skills/setup-workflow/SKILL.md) | workflow が使う Issue statuses を確認し、固定 label を repository に作成・検証する |
-| [`plan-requirement`](skills/plan-requirement/SKILL.md) | 要件を整理して調査・設計・実装計画を親 Issue に追記し、承認後に依存関係付きの task sub-issue へ分割する |
+| [`plan-requirement`](skills/plan-requirement/SKILL.md) | 要件を整理して全体像の設計と分割案を親 Issue に追記し、承認後に依存関係付きの task sub-issue へ分割する |
 | [`pick-task`](skills/pick-task/SKILL.md) | 定期実行向けに、着手可能な task を1件選択して確保する |
 | [`implement-task`](skills/implement-task/SKILL.md) | 指定された task を実装して Pull Request を作る |
 | [`create-follow-up`](skills/create-follow-up/SKILL.md) | task 範囲外で見つけた改善を重複のない backlog Issue として提案する |
@@ -204,7 +204,7 @@ Codex デスクトップで「#123 の実装用に Codex Cloud の作業チャ�
 
 開発 workflow の skill はモデルを問わず使えるよう、成果物・完了条件・判断の境界を定義します。調査や実装の順序、質問の数・書式は task に応じてエージェントが選びます。対象は Issue 駆動の setup・選択・設計・実装・follow-up・状態整合を担う6スキルです。
 
-設計には別セッションへ引き継ぐべき挙動・制約・判断を残し、task の受入条件には新たな成果と維持すべき性質を含められます。検証は変更に応じて選び、repository の必須チェックを守ります。GitHub の依存確認、排他、重複防止、automation の opt-in は引き続き必要です。
+設計には別セッションへ引き継ぐべき成果・制約と、複数の task にまたがる判断や後から変えると高くつく判断を残します。1つの task の中で決められる細部は、実物を見る前に決めても Pull Request の段階で覆りやすいため、設計では決めずに「実装で詰める事項」として task へ委ねます。実装で決めた細部と受入条件から変えた点は Pull Request 本文に記録します。親の決定や成果、スコープを変える場合は利用者に確認し、合意した変更を親の設計と影響を受ける task へ書き戻します。PR で提案されたまま merge された変更は親に反映されないため、後続の task は完了済み task の Pull Request も読みます。task の受入条件には新たな成果と維持すべき性質を含められます。検証は変更に応じて選び、repository の必須チェックを守ります。GitHub の依存確認、排他、重複防止、automation の opt-in は引き続き必要です。
 
 ### Workflow metadata contract
 
@@ -249,9 +249,9 @@ task:        Todo -> In progress -> In review -> closed
 
 ### Pull Request 作成後
 
-`implement-task` は task を閉じる PR を作り、変更概要・検証結果を PR 本文に記録して終了します。status の In review は ready for review の PR がある表示で、draft の PR の間は In progress のままです。担当者は PR 対応中も保持します。
+`implement-task` は task を閉じる PR を作り、変更概要・実装で決めた細部・設計から変えた点・検証結果を PR 本文に記録して終了します。status の In review は ready for review の PR がある表示で、draft の PR の間は In progress のままです。担当者は PR 対応中も保持します。
 
-レビュー、CI 失敗への修正、マージは人間が確認し、必要に応じてエージェントへ依頼します。既存 PR の実装作業を引き継ぐ場合は `pr-resume` を使います。例えば `$pr-resume <PR URL> レビュー指摘と CI 失敗を修正して PR を更新してください` と依頼します。Claude Code デスクトップアプリなど対応する環境では、引き継いだ PR の自動修正（Auto-fix）を現在のセッションで有効にします。マージで task が閉じた後、`sync-issues` が後続 task の着手可否を更新します。親要件は設計の「分割」と全 sub-issue の対応を確認し、作成漏れがなく全件 completed の場合だけ閉じます。
+レビュー、CI 失敗への修正、マージは人間が確認し、必要に応じてエージェントへ依頼します。既存 PR の実装作業を引き継ぐ場合は `pr-resume` を使います。レビューで設計や受入条件が変わった場合、`pr-resume` は Issue 側で更新が必要な箇所を報告し、依頼すれば書き換えます。例えば `$pr-resume <PR URL> レビュー指摘と CI 失敗を修正して PR を更新してください` と依頼します。Claude Code デスクトップアプリなど対応する環境では、引き継いだ PR の自動修正（Auto-fix）を現在のセッションで有効にします。マージで task が閉じた後、`sync-issues` が後続 task の着手可否を更新します。親要件は設計の「分割」と全 sub-issue の対応を確認し、作成漏れがなく全件 completed の場合だけ閉じます。
 
 設計は通常の `## 設計` 見出しで記録します。子タスク一覧と依存関係は GitHub の sub-issue・dependency に任せ、本文へ別の索引を作りません。follow-up の重複は問題箇所、期待する成果、関連 Issue/PR から確認します。
 

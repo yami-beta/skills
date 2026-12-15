@@ -50,7 +50,7 @@ draft の PR を In progress、ready for review の PR を In review とする�
 | sub-issue がなく、課題と解決・分割が揃い、未決事項が「なし」 | Todo（`needs-input` を外す） |
 | 設計が未完成 | 既存の In progress（`needs-input` の有無を含む）を保持、それ以外は Backlog（`needs-input` を外す） |
 
-上から判定し、どの条件にも当てはまらなければ状態を保持して理由を報告する。`needs-input` は open で In progress の requirement にだけ残す。not planned を含む場合や、分割途中の一部 task だけが完了した場合は親を閉じない。情報の取得失敗は計画の不一致と区別し、status も label も変更しない。
+上から判定し、どの条件にも当てはまらなければ状態を保持して理由を報告する。設計の「実装で詰める事項」は未決事項に数えない。`needs-input` は open で In progress の requirement にだけ残す。not planned を含む場合や、分割途中の一部 task だけが完了した場合は親を閉じない。情報の取得失敗は計画の不一致と区別し、status も label も変更しない。
 
 ## Update contract
 
