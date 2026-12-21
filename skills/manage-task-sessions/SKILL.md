@@ -7,7 +7,7 @@ description: 管理ボードを作成・更新し、管理セッションから 
 
 この会話を、ひとまとまりの作業の窓口にする。利用者は Issue や PR を指定して仕事を頼み、同じ会話からその担当に追加指示を出せる。
 
-この会話が Claude Code の Projects のプロジェクト会話（Claude が Project coordinator としてスレッドを起動・追跡する会話）なら、プロジェクト会話を管理セッション、スレッドを作業セッションとして扱う。以下のうち管理ボード、セッション名、作業セッションからの報告、定期チェックは [Projects の手順](references/claude-projects.md) に置き換える。
+この会話が Claude Code の Projects のプロジェクト会話（Claude が Project coordinator としてスレッドを起動・追跡する会話）なら、プロジェクト会話を管理セッション、スレッドを作業セッションとして扱う。管理ボードも同じように作る。以下のうちセッション名、作業セッションからの報告、定期チェックは [Projects の手順](references/claude-projects.md) に置き換える。
 
 ## 管理対象
 
