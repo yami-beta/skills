@@ -1,11 +1,13 @@
 ---
 name: manage-task-sessions
-description: 管理ボードを作成・更新し、管理セッションから Claude Code の作業セッションまたは Codex Cloud の作業チャットに Issue の実装や既存 PR の引き継ぎを依頼する。進捗を確認したいとき、作業を任せたいとき、同じ担当に追加指示を送りたいときに使う。
+description: 管理ボードを作成・更新し、管理セッションから Claude Code の作業セッション（Projects ではプロジェクト会話からスレッド）または Codex Cloud の作業チャットに Issue の実装や既存 PR の引き継ぎを依頼する。進捗を確認したいとき、作業を任せたいとき、同じ担当に追加指示を送りたいときに使う。
 ---
 
 # 作業セッションを管理する
 
 この会話を、ひとまとまりの作業の窓口にする。利用者は Issue や PR を指定して仕事を頼み、同じ会話からその担当に追加指示を出せる。
+
+この会話が Claude Code の Projects のプロジェクト会話（Claude が Project coordinator としてスレッドを起動・追跡する会話）なら、プロジェクト会話を管理セッション、スレッドを作業セッションとして扱う。管理ボードも同じように作る。以下のうちセッション名、作業セッションからの報告、定期チェックは [Projects の手順](references/claude-projects.md) に置き換える。
 
 ## 管理対象
 
@@ -49,7 +51,7 @@ GitHub と担当の作業セッションの履歴を確認し、対応待ちの�
 
 利用者による操作を求められたとき、または管理セッションで利用できる手段では対象の操作を実行できないと確認したときに限り、宛先を維持してその操作だけ別の手段に切り替える。以後の進捗・返信・PR の確認は管理セッションに戻す。担当がアーカイブ済みなどで続行できないときは理由を返し、新しい作業セッションへの引き継ぎを依頼された時点で対応を更新する。
 
-操作方法や制約を確認したいときは、実行先に応じて [Claude Code の操作例](references/claude-code.md) または [Codex Cloud の操作例](references/codex-cloud.md) を参照する。
+操作方法や制約を確認したいときは、実行先に応じて [Claude Code の操作例](references/claude-code.md)、[Projects の手順](references/claude-projects.md)、または [Codex Cloud の操作例](references/codex-cloud.md) を参照する。
 
 ## 完了条件
 
