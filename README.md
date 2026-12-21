@@ -172,6 +172,8 @@ claude --cloud "PR #123 を引き継いで、レビュー指摘を修正して P
 
 管理セッションにする会話で `$manage-task-sessions #123 の実装をクラウドに依頼して` と頼みます。既存 PR も `$manage-task-sessions PR #456 のレビュー指摘への対応をクラウドに依頼して` と引き継げます。その後は同じ会話で「#456 の互換性も確認して」と頼むと、担当の作業セッションに追加指示が届きます。Claude Code では管理ボードを非公開の Artifact として作り、各作業項目の Issue・PR・担当の作業セッションを開くリンクを並べるので、作業セッションを開いて直接指示することもできます。
 
+Claude Code の [Projects](https://code.claude.com/docs/ja/claude-projects) では、プロジェクト会話（Project coordinator）が管理セッション、スレッドが作業セッションになります。プロジェクト会話で同じように頼むと、作業項目ごとにスレッドを作り、Issue・PR とスレッドの対応をプロジェクトメモリに残して、追加指示を同じスレッドへ送ります。スレッドの状態は Overview の Threads タブで追えるため、管理ボードは求めたときだけ作り、ふだんは対応の一覧を会話に示します。スレッドは終わると会話に報告し、自分の PR の CI やレビューにも対応するので、報告用の `send_message` の許可や定期チェックは使いません。スレッドに必要な skill は、対象 repository の `.claude/skills` に置くか、claude.ai のアカウントで skill・plugin として有効にします。
+
 Codex デスクトップで「#123 の実装用に Codex Cloud の作業チャットを作って」と指定すると、対象のクラウド環境で作業チャットを作り、追加指示も同じチャットに送ります。作業チャットの環境には対象 repository を用意します。
 
 実行先を省略すると、Claude Code のクラウドセッションを使います。新規実装の進め方は、作業セッションが対象 repository の規約と、その環境で使えるスキルから選びます。既存 PR の引き継ぎには `pr-resume` を使うため、上記の [Cloud sessions](#cloud-sessions) の設定で、作業セッションの環境に `yami-beta-skills@yami-beta` を導入しておきます。[Software factory](#software-factory) を導入した repository では、作業セッションの環境で `software-factory@yami-beta` も有効にすると、Issue の実装に `implement-task` が使われ、status・label と依存関係の着手条件が守られます。
