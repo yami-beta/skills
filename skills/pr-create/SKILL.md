@@ -1,7 +1,7 @@
 ---
 name: pr-create
 description: Pull Requestを作成する。未コミットの変更があればコミットし、リモートへプッシュしてPRを作成する。「PRを作成」「プルリクエストを作成」などの要求時に使用。
-allowed-tools: Bash(git status *) Bash(git log *) Bash(git diff *) Bash(git push *) Bash(git switch *) Bash(git fetch *) Bash(gh pr create *) Bash(gh pr view *) Bash(gh repo view *) Read Glob
+allowed-tools: Bash(git status *) Bash(git log *) Bash(git diff *) Bash(git push *) Bash(git switch *) Bash(git fetch *) Bash(gh pr create *) Bash(gh pr view *) Bash(gh pr checks *) Bash(gh repo view *) Read Glob
 argument-hint: "[補足指示]"
 ---
 
@@ -82,7 +82,7 @@ git push -u origin <branch-name>
 
 **テンプレートがない場合**: 会話履歴とコミット履歴を振り返り、以下の構造で作成する:
 
-- **概要**: この PR で何を実現するかを 1〜3 文で説明する
+- **概要**: この PR で何を実現するかを簡潔に説明する
 - **背景・動機**: なぜこの変更が必要になったか、解決する課題やユーザーの要求
 - **アプローチ**: 採用した設計方針とその理由、却下した代替案、フィードバックによる方針変更の経緯
 - **レビューポイント**: 特にレビュアーに確認してほしい箇所や判断（該当がなければ省略）
